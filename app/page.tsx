@@ -30,6 +30,7 @@ export default function Chat() {
   const [showThoughts, setShowThoughts] = useState(true);
   const [temperature, setTemperature] = useState(0.45);
   const [maxTokens, setMaxTokens] = useState(160);
+  const [contextTurns, setContextTurns] = useState(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [health, setHealth] = useState<Health | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -49,9 +50,13 @@ export default function Chat() {
   async function send(text: string) {
     const message = text.trim();
     if (!message || loading) return;
-    const history = messages
-      .filter((m) => !m.error)
-      .map((m) => ({ role: m.role, content: m.content }));
+    const history =
+      contextTurns > 0
+        ? messages
+            .filter((m) => !m.error)
+            .slice(-contextTurns * 2)
+            .map((m) => ({ role: m.role, content: m.content }))
+        : [];
     setMessages((prev) => [...prev, { id: uid(), role: "user", content: message }]);
     setInput("");
     setLoading(true);
@@ -127,6 +132,10 @@ export default function Chat() {
           <label className="slider">
             <span>Max tokens <b>{maxTokens}</b></span>
             <input type="range" min={20} max={400} step={10} value={maxTokens} onChange={(e) => setMaxTokens(+e.target.value)} />
+          </label>
+          <label className="slider">
+            <span>Ncheta (history turns) <b>{contextTurns === 0 ? "Off" : contextTurns}</b></span>
+            <input type="range" min={0} max={6} step={1} value={contextTurns} onChange={(e) => setContextTurns(+e.target.value)} />
           </label>
         </section>
       )}
