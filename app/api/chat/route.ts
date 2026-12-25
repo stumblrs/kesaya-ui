@@ -11,7 +11,7 @@ type Turn = { role: "user" | "assistant"; content: string };
 export async function POST(req: Request) {
   if (!API_URL) {
     return NextResponse.json(
-      { error: "KESAYA_API_URL is not configured on the server." },
+      { error: "Ndo, Kesaya adịghị n'ịntanetị ugbu a. Biko nwaa ọzọ n'oge na-adịghị anya." },
       { status: 503 },
     );
   }
@@ -20,12 +20,18 @@ export async function POST(req: Request) {
   try {
     body = await req.json();
   } catch {
-    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Ndo, ozi gị adịghị nke ọma. Biko dee ya ọzọ ma ziga." },
+      { status: 400 },
+    );
   }
 
   const message = typeof body.message === "string" ? body.message.trim() : "";
   if (!message || message.length > 1000) {
-    return NextResponse.json({ error: "Message must be 1–1000 characters." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Biko dee ozi nwere mkpụrụedemede 1 ruo 1000." },
+      { status: 400 },
+    );
   }
 
   const history = Array.isArray(body.history)
@@ -38,7 +44,7 @@ export async function POST(req: Request) {
   const clamp = (v: unknown, lo: number, hi: number, d: number) =>
     typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d;
 
-  const payload = {
+  const payload: Record<string, unknown> = {
     message,
     history,
     thinking: body.thinking !== false,
@@ -47,6 +53,9 @@ export async function POST(req: Request) {
     top_p: clamp(body.top_p, 0.01, 1, 0.85),
     max_new_tokens: Math.round(clamp(body.max_new_tokens, 1, 400, 160)),
   };
+  if (typeof body.seed === "number" && Number.isInteger(body.seed) && body.seed >= 0 && body.seed <= 2147483647) {
+    payload.seed = body.seed;
+  }
 
   try {
     const upstream = await fetch(`${API_URL.replace(/\/$/, "")}/chat`, {
@@ -58,7 +67,7 @@ export async function POST(req: Request) {
     const data = await upstream.json().catch(() => ({}));
     if (!upstream.ok) {
       return NextResponse.json(
-        { error: (data as { detail?: string }).detail ?? `Inference server error (${upstream.status}).` },
+        { error: "Ndo, enwere obere nsogbu mgbe Kesaya na-aza. Biko nwaa ọzọ." },
         { status: 502 },
       );
     }
@@ -66,7 +75,11 @@ export async function POST(req: Request) {
   } catch (err) {
     const timedOut = err instanceof Error && err.name === "TimeoutError";
     return NextResponse.json(
-      { error: timedOut ? "Kesaya took too long to respond." : "Could not reach the Kesaya inference server." },
+      {
+        error: timedOut
+          ? "Ndo, Kesaya weere ogologo oge karịa ka a tụrụ anya. Biko nwaa ọzọ."
+          : "Ndo, enweghị ike ijikọ na Kesaya ugbu a. Biko nwaa ọzọ n'oge na-adịghị anya.",
+      },
       { status: 504 },
     );
   }
