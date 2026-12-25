@@ -8,6 +8,7 @@ export async function GET() {
   if (!url) return NextResponse.json({ status: "unconfigured" }, { status: 503 });
   try {
     const r = await fetch(`${url.replace(/\/$/, "")}/health`, {
+      headers: { "ngrok-skip-browser-warning": "true" },
       signal: AbortSignal.timeout(5_000),
       cache: "no-store",
     });

@@ -60,7 +60,11 @@ export async function POST(req: Request) {
   try {
     const upstream = await fetch(`${API_URL.replace(/\/$/, "")}/chat`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-API-Key": API_KEY },
+      headers: {
+        "Content-Type": "application/json",
+        "X-API-Key": API_KEY,
+        "ngrok-skip-browser-warning": "true",
+      },
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(55_000),
     });
