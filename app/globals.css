@@ -538,13 +538,24 @@ button:disabled { cursor: not-allowed; opacity: 0.42; }
   white-space: pre-wrap;
   word-wrap: break-word;
 }
+.user-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-right: 4px;
+}
+.msg-time {
+  font-size: 11px;
+  color: var(--dim);
+  white-space: nowrap;
+}
 .user-actions {
   display: flex;
   align-items: center;
   gap: 4px;
   opacity: 0;
   transition: opacity 0.15s ease;
-  padding-right: 4px;
 }
 .msg-row.user:hover .user-actions,
 .msg-row.user:focus-within .user-actions { opacity: 1; }

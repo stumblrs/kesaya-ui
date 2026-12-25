@@ -19,6 +19,7 @@ type Msg = {
   content: string;
   thought?: string;
   elapsedMs?: number;
+  createdAt?: number;
   critic?: MathCritic;
   feedback?: "like" | "dislike" | null;
   error?: boolean;
@@ -51,6 +52,7 @@ type Settings = {
   autoExpandThoughts: boolean;
   showCritic: boolean;
   showTiming: boolean;
+  showTimestamps: boolean;
   fontSize: "sm" | "md" | "lg";
 };
 
@@ -69,6 +71,7 @@ const DEFAULT_SETTINGS: Settings = {
   autoExpandThoughts: false,
   showCritic: true,
   showTiming: true,
+  showTimestamps: true,
   fontSize: "md",
 };
 
@@ -85,6 +88,22 @@ const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(
 function makeTitle(text: string): string {
   const clean = text.trim().replace(/\s+/g, " ");
   return clean.length > 36 ? clean.slice(0, 36) + "…" : clean || "Mkparịta ụka ọhụrụ";
+}
+
+function formatTimestamp(ts?: number): string {
+  if (!ts) return "";
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return "";
+  const datePart = d.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+  const timePart = d.toLocaleTimeString(undefined, {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  return `${datePart} · ${timePart}`;
 }
 
 export default function Chat() {
@@ -314,6 +333,7 @@ export default function Chat() {
         content: data.answer || "…",
         thought: data.thought || undefined,
         elapsedMs: data.elapsed_ms,
+        createdAt: Date.now(),
         critic: data.critic || undefined,
         feedback: null,
       };
@@ -331,6 +351,7 @@ export default function Chat() {
         id: replaceAssistantId ?? uid(),
         role: "assistant",
         content: e instanceof Error ? e.message : "Ndo, ihe agaghị nke ọma. Biko nwaa ọzọ.",
+        createdAt: Date.now(),
         error: true,
       };
       setConversations((prev) =>
@@ -355,7 +376,7 @@ export default function Chat() {
     const targetConvId = activeId ?? uid();
     const existing = conversations.find((c) => c.id === targetConvId);
     const prior = existing?.messages ?? [];
-    const userMsg: Msg = { id: uid(), role: "user", content: message };
+    const userMsg: Msg = { id: uid(), role: "user", content: message, createdAt: Date.now() };
 
     setConversations((prev) => {
       if (prev.some((c) => c.id === targetConvId)) {
@@ -386,7 +407,7 @@ export default function Chat() {
     if (idx === -1) return;
 
     const prior = conv.messages.slice(0, idx);
-    const updatedUser: Msg = { ...conv.messages[idx], content: trimmed };
+    const updatedUser: Msg = { ...conv.messages[idx], content: trimmed, createdAt: Date.now() };
     setConversations((prev) =>
       prev.map((c) =>
         c.id === activeId
@@ -573,7 +594,11 @@ export default function Chat() {
                       ) : (
                         <>
                           <div className="user-bubble">{m.content}</div>
-                          <div className="user-actions">
+                          <div className="user-meta-row">
+                            {settings.showTimestamps && m.createdAt && (
+                              <span className="msg-time">{formatTimestamp(m.createdAt)}</span>
+                            )}
+                            <div className="user-actions">
                             <button
                               className={`action-btn ${copiedId === m.id ? "copied" : ""}`}
                               onClick={() => copyMessage(m.id, m.content)}
@@ -599,6 +624,7 @@ export default function Chat() {
                               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" /></svg>
                             </button>
                           </div>
+                          </div>
                         </>
                       )
                     ) : (
@@ -622,6 +648,9 @@ export default function Chat() {
                           <div className="action-bar">
                             {settings.showTiming && !m.error && m.elapsedMs !== undefined && (
                               <span className="action-time">{(m.elapsedMs / 1000).toFixed(1)}s</span>
+                            )}
+                            {settings.showTimestamps && m.createdAt && (
+                              <span className="msg-time">{formatTimestamp(m.createdAt)}</span>
                             )}
                             <button
                               className={`action-btn ${copiedId === m.id ? "copied" : ""}`}
@@ -884,6 +913,14 @@ export default function Chat() {
                         <span>Show generation latency under each reply.</span>
                       </div>
                       <input type="checkbox" checked={settings.showTiming} onChange={(e) => updateSetting("showTiming", e.target.checked)} />
+                    </div>
+
+                    <div className="setting-row">
+                      <div className="setting-info">
+                        <strong>Gosi ụbọchị na oge (timestamps)</strong>
+                        <span>Show date and time on every message.</span>
+                      </div>
+                      <input type="checkbox" checked={settings.showTimestamps} onChange={(e) => updateSetting("showTimestamps", e.target.checked)} />
                     </div>
 
                     <div className="setting-row">
